@@ -53,6 +53,7 @@ public:
     Panel (APVTS&, const juce::String& title, juce::Colour accent, const char* onParamId, int columns);
     void add (std::unique_ptr<juce::Component> c) { addAndMakeVisible (*c); items.push_back (std::move (c)); }
     void addHeaderToggle (APVTS&, const char* paramId, const juce::String& text);
+    void addHeaderChoice (APVTS&, const char* paramId);
     void paint (juce::Graphics&) override;
     void resized() override;
     void refresh();
@@ -67,6 +68,8 @@ private:
     std::unique_ptr<APVTS::ButtonAttachment> powerAttachment;
     std::unique_ptr<juce::ToggleButton> headerToggle;
     std::unique_ptr<APVTS::ButtonAttachment> headerAttachment;
+    std::unique_ptr<juce::ComboBox> headerChoice;
+    std::unique_ptr<APVTS::ComboBoxAttachment> headerChoiceAttachment;
     std::vector<std::unique_ptr<juce::Component>> items;
 };
 } // namespace lumora::ui

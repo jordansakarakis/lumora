@@ -141,6 +141,9 @@ Knob::Knob (APVTS& st, const char* id, const juce::String& label, juce::Colour a
     slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
     slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 90, big ? 20 : 16);
     slider.setColour (juce::Slider::rotarySliderFillColourId, accent);
+    slider.setColour (juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
+    slider.setColour (juce::Slider::textBoxBackgroundColourId, juce::Colours::transparentBlack);
+    slider.setColour (juce::Slider::textBoxTextColourId, big ? Colours::text : Colours::dim);
     slider.getProperties().set ("big", big);
     slider.setPopupDisplayEnabled (false, false, nullptr);
     addAndMakeVisible (slider);
@@ -159,9 +162,13 @@ Knob::Knob (APVTS& st, const char* id, const juce::String& label, juce::Colour a
 
 void Knob::resized()
 {
+    // Keep label, dial and value together and centred in the cell.
+    const int labelH = isBig ? 22 : 16, textH = isBig ? 22 : 18;
     auto b = getLocalBounds();
-    name.setBounds (b.removeFromTop (isBig ? 22 : 16));
-    slider.setBounds (b);
+    const int dial = juce::jmax (24, juce::jmin (b.getWidth() - 8, b.getHeight() - labelH - textH, isBig ? 210 : 76));
+    auto block = b.withSizeKeepingCentre (b.getWidth(), labelH + dial + textH);
+    name.setBounds (block.removeFromTop (labelH));
+    slider.setBounds (block);
 }
 
 // ============================================================== Choice
@@ -203,12 +210,22 @@ void Panel::addHeaderToggle (APVTS& st, const char* id, const juce::String& text
     headerAttachment = std::make_unique<APVTS::ButtonAttachment> (st, id, *headerToggle);
 }
 
+void Panel::addHeaderChoice (APVTS& st, const char* id)
+{
+    headerChoice = std::make_unique<juce::ComboBox>();
+    if (auto* c = dynamic_cast<juce::AudioParameterChoice*> (st.getParameter (id)))
+        headerChoice->addItemList (c->choices, 1);
+    addAndMakeVisible (*headerChoice);
+    headerChoiceAttachment = std::make_unique<APVTS::ComboBoxAttachment> (st, id, *headerChoice);
+}
+
 void Panel::refresh()
 {
     const bool onState = state.getRawParameterValue (onId)->load() > 0.5f;
     if (onState == lastOn) return;
     lastOn = onState;
     for (auto& c : items) c->setAlpha (onState ? 1.0f : 0.4f);
+    if (headerChoice) headerChoice->setAlpha (onState ? 1.0f : 0.4f);
     repaint();
 }
 
@@ -236,6 +253,8 @@ void Panel::resized()
     power.setBounds (head.removeFromLeft (26).withSizeKeepingCentre (24, 24));
     if (headerToggle)
         headerToggle->setBounds (head.removeFromRight (76).withSizeKeepingCentre (72, 22));
+    if (headerChoice)
+        headerChoice->setBounds (head.removeFromRight (78).withSizeKeepingCentre (76, 24));
     b.removeFromTop (4);
 
     const int n = (int) items.size();
@@ -259,18 +278,18 @@ LumoraEditor::LumoraEditor (LumoraProcessor& p) : AudioProcessorEditor (p), proc
 
     auto knob = [&] (const char* id, const char* label, juce::Colour c) { return std::make_unique<Knob> (st, id, label, c); };
 
-    auto noise = std::make_unique<Panel> (st, "Noise", Colours::noise, ID::noiseOn, 2);
+    auto noise = std::make_unique<Panel> (st, "Noise", Colours::noise, ID::noiseOn, 1);
     noise->add (knob (ID::noiseAmt, "Amount", Colours::noise));
-    noise->add (std::make_unique<Choice> (st, ID::noiseType, "Type"));
+    noise->addHeaderChoice (st, ID::noiseType);
 
     auto wob = std::make_unique<Panel> (st, "Wobble", Colours::wobble, ID::wobOn, 2);
     wob->add (knob (ID::wobAmt, "Amount", Colours::wobble));
     wob->add (knob (ID::wobRate, "Rate", Colours::wobble));
 
-    auto drv = std::make_unique<Panel> (st, "Drive", Colours::drive, ID::drvOn, 3);
+    auto drv = std::make_unique<Panel> (st, "Drive", Colours::drive, ID::drvOn, 2);
     drv->add (knob (ID::drvAmt, "Amount", Colours::drive));
     drv->add (knob (ID::drvTone, "Tone", Colours::drive));
-    drv->add (std::make_unique<Choice> (st, ID::drvMode, "Mode"));
+    drv->addHeaderChoice (st, ID::drvMode);
 
     auto crs = std::make_unique<Panel> (st, "Crush", Colours::crush, ID::crsOn, 3);
     crs->add (knob (ID::crsAmt, "Mix", Colours::crush));
