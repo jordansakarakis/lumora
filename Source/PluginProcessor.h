@@ -24,7 +24,7 @@ public:
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
-    double getTailLengthSeconds() const override { return 4.0; }
+    double getTailLengthSeconds() const override { return 30.0; }
 
     int getNumPrograms() override;
     int getCurrentProgram() override { return currentProgram; }
@@ -41,19 +41,19 @@ public:
 private:
     float p (const char* id) const { return apvts.getRawParameterValue (id)->load(); }
 
-    lumora::Noise noise;
-    lumora::Wobble wobble;
+    lumora::Atmos noise;
+    lumora::Drift wobble;
     lumora::Drive drive;
-    lumora::Crush crush;
+    lumora::Shadow shadow;
     lumora::Grains grains;
-    juce::Reverb reverb;
+    lumora::Abyss abyss;
     juce::dsp::StateVariableTPTFilter<float> lowCut, highCut;
 
     juce::AudioBuffer<float> dryBuffer;
     std::array<std::vector<float>, 2> dryDelay;
     int dryDelayPos = 0, latency = 0;
 
-    juce::SmoothedValue<float> sMix, sOut, sNoise, sWob, sDrvOn, sDrvAmt, sCrs, sGrn;
+    juce::SmoothedValue<float> sMix, sOut, sNoise, sWob, sDrvOn, sDrvAmt, sSub, sRing, sGrn, sSpc;
     double sr = 44100.0;
     int currentProgram = 0;
 

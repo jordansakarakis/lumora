@@ -1,20 +1,20 @@
 # Lumora
 
-**Color + clouds for any melody.** Lumora is a multi-effect plugin (VST3 and AU) in the spirit of RC-20 and Portal. Drop it on a melody and turn up the vibe.
+**Darkness + clouds for any melody.** Lumora is a multi-effect plugin (VST3 and AU) that turns a melody into ominous, twilight atmosphere, in the spirit of RC-20 and Portal. Drop it on a melody and let the night in.
 
 | Module | What it does |
 |---|---|
-| Noise | Vinyl crackle and rumble, or tape hiss |
-| Wobble | Wow and flutter from a worn tape or record |
-| Drive | Tape, Tube or Fuzz saturation with a tone control, level-matched |
-| Crush | Bit depth and sample-rate reduction |
-| Grains | Granular cloud: size, density, pitch, spray, shimmer (+12 st), reverse, width, and Freeze |
-| Space | Reverb |
+| Atmos | Wind, deep rumble with distant thunder, or vinyl |
+| Drift | Slow, seasick pitch drift with the channels moving apart |
+| Drive | Tape, Tube, Fuzz or Doom saturation with a tone control, level-matched |
+| Shadow | An octave-down layer underneath, plus a ring modulator for a cold metallic edge |
+| Grains | Granular cloud: size, density, pitch, spray, reverse, width, Freeze, and Haunt, which sends grains to a dark harmony (octave down, minor, tritone, octave up) |
+| Abyss | Long dark reverb (8-line feedback delay network), decay up to 30 s, with a Darkness control |
 | Tone | Low cut and high cut |
 
 **VIBE** scales every active module at once (50% = as set). **Mix** blends with the dry signal, which is kept in time with the effect.
 
-Presets: Init, Dusty Soul, Cassette Dream, Lo-fi Keys, Broken Radio, Cloud Choir, Shimmer Haze, Frozen Glass, Underwater, Vintage Pad, Night Drive, Grit and Glow.
+Presets: Init, Twilight, Haunted Choir, Abyss, Blood Moon, Cathedral of Ash, Low Tide, Nightfall, Dread Drone, Witching Hour, Eclipse, Fog Bells.
 
 ## Getting the plugin
 

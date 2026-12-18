@@ -8,7 +8,7 @@ LumoraProcessor::LumoraProcessor()
                           .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       apvts (*this, nullptr, "LUMORA", createLayout())
 {
-    setCurrentProgram (1); // open on "Dusty Soul" so it sounds good straight away
+    setCurrentProgram (1); // open on "Twilight" so it sounds good straight away
 }
 
 bool LumoraProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -25,10 +25,9 @@ void LumoraProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     noise.prepare (sr);
     wobble.prepare (sr);
     drive.prepare (sr);
-    crush.prepare (sr);
+    shadow.prepare (sr);
     grains.prepare (sr);
-    reverb.setSampleRate (sr);
-    reverb.reset();
+    abyss.prepare (sr);
 
     juce::dsp::ProcessSpec spec { sr, (juce::uint32) juce::jmax (1, samplesPerBlock), 2 };
     lowCut.prepare (spec);
@@ -44,7 +43,7 @@ void LumoraProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     dryDelayPos = 0;
     setLatencySamples (latency);
 
-    for (auto* s : { &sMix, &sOut, &sNoise, &sWob, &sDrvOn, &sDrvAmt, &sCrs, &sGrn })
+    for (auto* s : { &sMix, &sOut, &sNoise, &sWob, &sDrvOn, &sDrvAmt, &sSub, &sRing, &sGrn, &sSpc })
         s->reset (sr, 0.03);
     sMix.setCurrentAndTargetValue (p (ID::mix));
     sOut.setCurrentAndTargetValue (juce::Decibels::decibelsToGain (p (ID::out)));
@@ -74,26 +73,29 @@ void LumoraProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
 
     sMix.setTargetValue (p (ID::mix));
     sOut.setTargetValue (juce::Decibels::decibelsToGain (p (ID::out)));
-    sNoise.setTargetValue (on (ID::noiseOn) ? intensity (p (ID::noiseAmt)) * 0.06f : 0.0f);
+    sNoise.setTargetValue (on (ID::noiseOn) ? intensity (p (ID::noiseAmt)) * 0.05f : 0.0f);
     sWob.setTargetValue (on (ID::wobOn) ? intensity (p (ID::wobAmt)) : 0.0f);
     sDrvOn.setTargetValue (on (ID::drvOn) ? 1.0f : 0.0f);
     sDrvAmt.setTargetValue (intensity (p (ID::drvAmt)));
-    sCrs.setTargetValue (on (ID::crsOn) ? blend (p (ID::crsAmt)) : 0.0f);
+    sSub.setTargetValue (on (ID::shdOn) ? intensity (p (ID::shdSub)) : 0.0f);
+    sRing.setTargetValue (on (ID::shdOn) ? intensity (p (ID::shdRing)) : 0.0f);
+    sSpc.setTargetValue (on (ID::spcOn) ? blend (p (ID::spcAmt)) : 0.0f);
     sGrn.setTargetValue (on (ID::grnOn) ? blend (p (ID::grnMix)) : 0.0f);
 
     const int noiseType = (int) p (ID::noiseType);
     const float wobRate = p (ID::wobRate);
     const int drvMode = (int) p (ID::drvMode);
     drive.setTone (p (ID::drvTone));
-    const float bits = p (ID::crsBits);
-    const float crsRate = juce::jmin (p (ID::crsRate), (float) sr);
+    const float ringHz = p (ID::shdFreq);
+    abyss.set (p (ID::spcDecay), p (ID::spcDark));
 
     lumora::Grains::Settings gs;
     gs.sizeMs = p (ID::grnSize);
     gs.density = p (ID::grnDens);
     gs.pitch = p (ID::grnPitch);
     gs.spray = p (ID::grnSpray);
-    gs.shimmer = p (ID::grnShim);
+    gs.haunt = p (ID::grnHaunt);
+    gs.harmony = (int) p (ID::grnHarm);
     gs.reverse = p (ID::grnRev);
     gs.width = p (ID::grnWidth);
     gs.freeze = on (ID::grnFreeze);
@@ -101,14 +103,14 @@ void LumoraProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
     auto* L = buffer.getWritePointer (0);
     auto* R = buffer.getWritePointer (1);
 
-    // ---- per-sample colour chain: noise > wobble > drive > crush > grains
+    // ---- per-sample chain: atmos > drift > drive > shadow > grains > abyss
     for (int i = 0; i < n; ++i)
     {
         float l = L[i], r = R[i];
         noise.process (l, r, sNoise.getNextValue(), noiseType);
         wobble.process (l, r, sWob.getNextValue(), wobRate);
         drive.process (l, r, sDrvOn.getNextValue(), sDrvAmt.getNextValue(), drvMode);
-        crush.process (l, r, sCrs.getNextValue(), bits, crsRate);
+        shadow.process (l, r, sSub.getNextValue(), sRing.getNextValue(), ringHz);
 
         const float g = sGrn.getNextValue();
         if (g > 1.0e-4f)
@@ -122,22 +124,9 @@ void LumoraProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
         {
             grains.writeOnly (l, r, gs.freeze);
         }
+        abyss.process (l, r, sSpc.getNextValue());   // always runs so tails fade out naturally
         L[i] = l;
         R[i] = r;
-    }
-
-    // ---- space (reverb). Always runs so tails fade out naturally when switched off.
-    {
-        juce::Reverb::Parameters rp;
-        const float amt = on (ID::spcOn) ? blend (p (ID::spcAmt)) : 0.0f;
-        rp.roomSize = 0.3f + 0.68f * p (ID::spcSize);
-        rp.damping = p (ID::spcDamp);
-        // juce::Reverb scales dry by 2 and wet by 3 internally, so these are pre-divided.
-        rp.wetLevel = amt * 0.2f;
-        rp.dryLevel = (1.0f - amt * 0.35f) * 0.5f;
-        rp.width = 1.0f;
-        reverb.setParameters (rp);
-        reverb.processStereo (L, R, n);
     }
 
     // ---- tone, then dry/wet mix (dry is delayed to line up with the wobble delay) and output

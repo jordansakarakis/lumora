@@ -26,5 +26,6 @@ Want to try it without FL? Double-click `Lumora.exe`. If Windows shows "Windows 
 
 - Pick a preset at the top, then turn **VIBE** to push every active module harder or softer. At 50%, the modules run as set.
 - Click the round power button on a module to switch it on or off.
-- **Grains** turns your melody into a cloud. **FREEZE** holds the last few seconds so you can play over them.
+- **Grains** turns your melody into a cloud. **Haunt** sends some grains to the dark harmony picked in the Grains header. **FREEZE** holds the last few seconds so you can play over them.
+- **Abyss** tails can last up to 30 seconds. Lower **Decay** if things get muddy.
 - Double-click any knob to reset it.

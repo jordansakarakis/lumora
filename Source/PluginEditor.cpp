@@ -70,7 +70,7 @@ void Look::drawRotarySlider (juce::Graphics& g, int x, int y, int w, int h, floa
         juce::Path value;
         value.addCentredArc (c.x, c.y, r - thick * 0.5f, r - thick * 0.5f, 0.0f, start, angle, true);
         if (big)
-            g.setGradientFill (juce::ColourGradient (Colours::wobble, c.x - r, c.y + r, Colours::grains, c.x + r, c.y - r, false));
+            g.setGradientFill (juce::ColourGradient (Colours::drive, c.x - r, c.y + r, Colours::grains, c.x + r, c.y - r, false));
         else
             g.setColour (accent);
         g.strokePath (value, { thick, juce::PathStrokeType::curved, juce::PathStrokeType::rounded });
@@ -210,8 +210,9 @@ void Panel::addHeaderToggle (APVTS& st, const char* id, const juce::String& text
     headerAttachment = std::make_unique<APVTS::ButtonAttachment> (st, id, *headerToggle);
 }
 
-void Panel::addHeaderChoice (APVTS& st, const char* id)
+void Panel::addHeaderChoice (APVTS& st, const char* id, int width)
 {
+    headerChoiceWidth = width;
     headerChoice = std::make_unique<juce::ComboBox>();
     if (auto* c = dynamic_cast<juce::AudioParameterChoice*> (st.getParameter (id)))
         headerChoice->addItemList (c->choices, 1);
@@ -254,7 +255,7 @@ void Panel::resized()
     if (headerToggle)
         headerToggle->setBounds (head.removeFromRight (76).withSizeKeepingCentre (72, 22));
     if (headerChoice)
-        headerChoice->setBounds (head.removeFromRight (78).withSizeKeepingCentre (76, 24));
+        headerChoice->setBounds (head.removeFromRight (headerChoiceWidth + 4).withSizeKeepingCentre (headerChoiceWidth, 24));
     b.removeFromTop (4);
 
     const int n = (int) items.size();
@@ -278,11 +279,11 @@ LumoraEditor::LumoraEditor (LumoraProcessor& p) : AudioProcessorEditor (p), proc
 
     auto knob = [&] (const char* id, const char* label, juce::Colour c) { return std::make_unique<Knob> (st, id, label, c); };
 
-    auto noise = std::make_unique<Panel> (st, "Noise", Colours::noise, ID::noiseOn, 1);
+    auto noise = std::make_unique<Panel> (st, "Atmos", Colours::noise, ID::noiseOn, 1);
     noise->add (knob (ID::noiseAmt, "Amount", Colours::noise));
-    noise->addHeaderChoice (st, ID::noiseType);
+    noise->addHeaderChoice (st, ID::noiseType, 70);
 
-    auto wob = std::make_unique<Panel> (st, "Wobble", Colours::wobble, ID::wobOn, 2);
+    auto wob = std::make_unique<Panel> (st, "Drift", Colours::wobble, ID::wobOn, 2);
     wob->add (knob (ID::wobAmt, "Amount", Colours::wobble));
     wob->add (knob (ID::wobRate, "Rate", Colours::wobble));
 
@@ -291,10 +292,10 @@ LumoraEditor::LumoraEditor (LumoraProcessor& p) : AudioProcessorEditor (p), proc
     drv->add (knob (ID::drvTone, "Tone", Colours::drive));
     drv->addHeaderChoice (st, ID::drvMode);
 
-    auto crs = std::make_unique<Panel> (st, "Crush", Colours::crush, ID::crsOn, 3);
-    crs->add (knob (ID::crsAmt, "Mix", Colours::crush));
-    crs->add (knob (ID::crsBits, "Bits", Colours::crush));
-    crs->add (knob (ID::crsRate, "Rate", Colours::crush));
+    auto crs = std::make_unique<Panel> (st, "Shadow", Colours::crush, ID::shdOn, 3);
+    crs->add (knob (ID::shdSub, "Sub", Colours::crush));
+    crs->add (knob (ID::shdRing, "Ring", Colours::crush));
+    crs->add (knob (ID::shdFreq, "Freq", Colours::crush));
 
     auto grn = std::make_unique<Panel> (st, "Grains", Colours::grains, ID::grnOn, 4);
     grn->add (knob (ID::grnMix, "Mix", Colours::grains));
@@ -302,15 +303,16 @@ LumoraEditor::LumoraEditor (LumoraProcessor& p) : AudioProcessorEditor (p), proc
     grn->add (knob (ID::grnDens, "Density", Colours::grains));
     grn->add (knob (ID::grnPitch, "Pitch", Colours::grains));
     grn->add (knob (ID::grnSpray, "Spray", Colours::grains));
-    grn->add (knob (ID::grnShim, "Shimmer", Colours::grains));
+    grn->add (knob (ID::grnHaunt, "Haunt", Colours::grains));
     grn->add (knob (ID::grnRev, "Reverse", Colours::grains));
     grn->add (knob (ID::grnWidth, "Width", Colours::grains));
     grn->addHeaderToggle (st, ID::grnFreeze, "FREEZE");
+    grn->addHeaderChoice (st, ID::grnHarm, 112);
 
-    auto spc = std::make_unique<Panel> (st, "Space", Colours::space, ID::spcOn, 2);
+    auto spc = std::make_unique<Panel> (st, "Abyss", Colours::space, ID::spcOn, 2);
     spc->add (knob (ID::spcAmt, "Amount", Colours::space));
-    spc->add (knob (ID::spcSize, "Size", Colours::space));
-    spc->add (knob (ID::spcDamp, "Damping", Colours::space));
+    spc->add (knob (ID::spcDecay, "Decay", Colours::space));
+    spc->add (knob (ID::spcDark, "Darkness", Colours::space));
 
     auto tone = std::make_unique<Panel> (st, "Tone", Colours::tone, ID::toneOn, 1);
     tone->add (knob (ID::toneLow, "Low cut", Colours::tone));
@@ -366,20 +368,26 @@ void LumoraEditor::paint (juce::Graphics& g)
     auto b = getLocalBounds().toFloat();
     g.setGradientFill (juce::ColourGradient (Colours::bg1, 0, 0, Colours::bg2, 0, b.getHeight(), false));
     g.fillAll();
-    // soft aurora light behind the controls
-    g.setGradientFill (juce::ColourGradient (Colours::wobble.withAlpha (0.14f), 120, 90, Colours::wobble.withAlpha (0.0f), 420, 380, true));
+    // dusk: a dying red glow on the horizon, violet haze above, a pale moon
+    g.setGradientFill (juce::ColourGradient (Colours::drive.withAlpha (0.22f), b.getCentreX(), b.getHeight() + 60, Colours::drive.withAlpha (0.0f), b.getCentreX(), b.getHeight() - 260, true));
     g.fillRect (b);
-    g.setGradientFill (juce::ColourGradient (Colours::grains.withAlpha (0.16f), b.getWidth() - 160, 40, Colours::grains.withAlpha (0.0f), b.getWidth() - 520, 420, true));
+    g.setGradientFill (juce::ColourGradient (Colours::grains.withAlpha (0.12f), b.getWidth() - 160, 30, Colours::grains.withAlpha (0.0f), b.getWidth() - 560, 420, true));
     g.fillRect (b);
+    g.setGradientFill (juce::ColourGradient (Colours::tone.withAlpha (0.10f), 215, 35, Colours::tone.withAlpha (0.0f), 215, 75, true));
+    g.fillEllipse (175, -5, 80, 80);
+    g.setColour (Colours::tone.withAlpha (0.85f));
+    g.fillEllipse (204, 24, 22, 22);
+    g.setColour (Colours::bg1.withAlpha (0.9f));
+    g.fillEllipse (210, 21, 22, 22);   // crescent
 
-    g.setGradientFill (juce::ColourGradient (Colours::wobble, 24, 0, Colours::grains, 200, 0, false));
+    g.setGradientFill (juce::ColourGradient (Colours::tone, 24, 0, Colours::grains, 200, 0, false));
     g.setFont (font (32.0f, true));
     g.drawText ("LUMORA", 24, 14, 220, 40, juce::Justification::centredLeft);
     g.setColour (Colours::dim);
     g.setFont (font (13.0f));
-    g.drawText ("color + clouds", 186, 26, 140, 20, juce::Justification::centredLeft);
+    g.drawText ("darkness + clouds", 238, 26, 140, 20, juce::Justification::centredLeft);
     g.drawText ("Preset", 430, 22, 60, 24, juce::Justification::centredRight);
-    g.drawText ("Drop it on any melody. Turn up the vibe.", 20, getHeight() - 34, 220, 20, juce::Justification::centred);
+    g.drawText ("Drop it on any melody. Let the night in.", 20, getHeight() - 34, 220, 20, juce::Justification::centred);
 }
 
 void LumoraEditor::resized()

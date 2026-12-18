@@ -6,9 +6,10 @@ namespace lumora::ui
 {
 namespace Colours
 {
-    const juce::Colour bg1 { 0xff0b0a18 }, bg2 { 0xff1a1236 }, panel { 0xff15122b }, text { 0xffece8ff }, dim { 0xff8f87b8 };
-    const juce::Colour noise { 0xffffb54a }, wobble { 0xff3ff2c8 }, drive { 0xffff5d7a }, crush { 0xffb8f35a },
-                       grains { 0xffa98bff }, space { 0xff59c8ff }, tone { 0xffe8e3ff }, vibe { 0xff7ef0e0 };
+    // dusk palette: near-black indigo sky, a blood-red horizon, cold moonlight
+    const juce::Colour bg1 { 0xff06050c }, bg2 { 0xff1c0c1c }, panel { 0xff100c19 }, text { 0xffe9e4f5 }, dim { 0xff857c9e };
+    const juce::Colour noise { 0xff8796bd }, wobble { 0xff4fb3a5 }, drive { 0xffd8324f }, crush { 0xff7b5cff },
+                       grains { 0xffb18cff }, space { 0xff5aa3e0 }, tone { 0xffd6d0ee }, vibe { 0xffc0394f };
 }
 
 class Look : public juce::LookAndFeel_V4
@@ -53,7 +54,7 @@ public:
     Panel (APVTS&, const juce::String& title, juce::Colour accent, const char* onParamId, int columns);
     void add (std::unique_ptr<juce::Component> c) { addAndMakeVisible (*c); items.push_back (std::move (c)); }
     void addHeaderToggle (APVTS&, const char* paramId, const juce::String& text);
-    void addHeaderChoice (APVTS&, const char* paramId);
+    void addHeaderChoice (APVTS&, const char* paramId, int width = 78);
     void paint (juce::Graphics&) override;
     void resized() override;
     void refresh();
@@ -69,6 +70,7 @@ private:
     std::unique_ptr<juce::ToggleButton> headerToggle;
     std::unique_ptr<APVTS::ButtonAttachment> headerAttachment;
     std::unique_ptr<juce::ComboBox> headerChoice;
+    int headerChoiceWidth = 78;
     std::unique_ptr<APVTS::ComboBoxAttachment> headerChoiceAttachment;
     std::vector<std::unique_ptr<juce::Component>> items;
 };

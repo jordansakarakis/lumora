@@ -19,7 +19,8 @@ jobs:
           - name: Windows
             os: windows-latest
           - name: Mac
-            os: macos-latest
+            # Intel runners usually have shorter queues; the build is still universal (Apple Silicon + Intel)
+            os: macos-15-intel
     runs-on: ${{ matrix.os }}
     name: ${{ matrix.name }}
     permissions:
