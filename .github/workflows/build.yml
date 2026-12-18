@@ -22,6 +22,8 @@ jobs:
             os: macos-latest
     runs-on: ${{ matrix.os }}
     name: ${{ matrix.name }}
+    permissions:
+      contents: write
 
     steps:
       - uses: actions/checkout@v4
@@ -60,30 +62,20 @@ jobs:
           name: Lumora-${{ matrix.name }}
           path: dist
 
-  release:
-    needs: build
-    # publish whatever built, even if one platform's runner was unavailable
-    if: ${{ always() && !cancelled() }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: artifacts
       - name: Zip
+        shell: bash
         run: |
-          cd artifacts
-          for d in */; do (cd "$d" && zip -qry "../${d%/}.zip" .); done
-          ls -la
-      - name: Publish download page
+          cd dist
+          if [ "$RUNNER_OS" = "macOS" ]; then zip -qry ../Lumora-Mac.zip .; else 7z a -tzip ../Lumora-Windows.zip . > /dev/null; fi
+
+      # Each platform publishes as soon as it is done, so a slow Mac queue never holds up Windows.
+      - name: Publish to the download page
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}
           name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'Lumora (latest build)' }}
           prerelease: ${{ !startsWith(github.ref, 'refs/tags/') }}
-          make_latest: true
-          files: artifacts/*.zip
+          files: Lumora-${{ matrix.name }}.zip
           body: |
             Download the zip for your computer, then follow INSTALL.md inside it.
             - **Lumora-Windows.zip**: VST3 plus a standalone app
